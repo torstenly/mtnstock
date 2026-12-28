@@ -1,0 +1,114 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { SITE } from '../config';
+
+const cards = (await getCollection('cards', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 3);
+const logEntries = (await getCollection('blog', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 3);
+---
+
+<BaseLayout>
+ <!-- Hero -->
+<section class="relative overflow-hidden border-b border-stone-200">
+  <!-- Rotating banner images: 02–05 fade in one after another over banner01 -->
+  <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('/images/banner01.jpg');" aria-hidden="true"></div>
+  <div class="hero-fade hero-fade-2 absolute inset-0 bg-cover bg-center" style="background-image: url('/images/banner02.jpg');" aria-hidden="true"></div>
+  <div class="hero-fade hero-fade-3 absolute inset-0 bg-cover bg-center" style="background-image: url('/images/banner03.jpg');" aria-hidden="true"></div>
+  <div class="hero-fade hero-fade-4 absolute inset-0 bg-cover bg-center" style="background-image: url('/images/banner04.jpg');" aria-hidden="true"></div>
+  <div class="hero-fade hero-fade-5 absolute inset-0 bg-cover bg-center" style="background-image: url('/images/banner05.jpg');" aria-hidden="true"></div>
+
+  <!-- Dark overlay so the text stays readable over any photo -->
+  <div class="absolute inset-0 bg-gradient-to-r from-stone-950/80 via-stone-950/50 to-transparent" aria-hidden="true"></div>
+
+  <div class="container-page relative py-24 sm:py-32">
+    <p class="mb-4 text-sm font-semibold uppercase tracking-widest text-brand-200">{SITE.tagline}</p>
+    <h1 class="max-w-3xl text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
+      {SITE.name}
+    </h1>
+    <p class="mt-6 max-w-2xl text-lg leading-relaxed text-stone-200">
+      Documenting our adventures around the America West and beyond.
+      Offering hand-made photographic cards and photography from our alpine adventures.
+      Learn more about where these images are captured in our Adventure Log.
+    </p>
+    <div class="mt-10 flex flex-wrap gap-3">
+      <a href="/blog/" class="btn-primary">Adventure log →</a>
+      <a href="/cards/" class="btn-primary">Alpine imagery cards →</a>
+      <a href="/about/" class="btn bg-white/10 text-white ring-1 ring-white/40 hover:bg-white/20">About us</a>
+    </div>
+  </div>
+</section>
+
+  <!-- Adventure Log -->
+  <section class="container-page border-t border-stone-200 py-20">
+    <div class="mb-10 flex items-end justify-between gap-4">
+      <div>
+        <h2 class="text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">Adventure Log</h2>
+        <p class="mt-2 text-stone-600">Our adventures and the places behind the images.</p>
+      </div>
+      <a href="/blog/" class="hidden text-sm font-semibold text-brand-700 hover:text-brand-800 sm:block">View all →</a>
+    </div>
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {logEntries.map((entry) => <ProjectCard project={entry} />)}
+    </div>
+  </section>
+
+  <!-- Alpine Imagery Cards -->
+  <section class="container-page py-20">
+    <div class="mb-10 flex items-end justify-between gap-4">
+      <div>
+        <h2 class="text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">Alpine Imagery Cards</h2>
+        <p class="mt-2 text-stone-600">Cards to express every emotion.</p>
+      </div>
+      <a href="/cards/" class="hidden text-sm font-semibold text-brand-700 hover:text-brand-800 sm:block">View all →</a>
+    </div>
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {cards.map((cards) => <ProjectCard project={cards} />)}
+    </div>
+  </section>
+
+</BaseLayout>
+
+<style>
+  /* 40s cycle, 5 images: each shows ~7s, with a 1s crossfade between them.
+     Percentages split the cycle into 5 equal slots, so changing the duration
+     below keeps the same rhythm. Each image fades in over the one before it
+     and stays until banner05 is showing; banner05 then fades out to banner01. */
+  .hero-fade {
+    opacity: 0;
+    animation-duration: 40s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+  .hero-fade-2 { animation-name: hero-fade-2; }
+  .hero-fade-3 { animation-name: hero-fade-3; }
+  .hero-fade-4 { animation-name: hero-fade-4; }
+  .hero-fade-5 { animation-name: hero-fade-5; }
+  @keyframes hero-fade-2 {
+    0%, 17.5% { opacity: 0; }
+    20%, 80% { opacity: 1; }
+    80.01%, 100% { opacity: 0; }
+  }
+  @keyframes hero-fade-3 {
+    0%, 37.5% { opacity: 0; }
+    40%, 80% { opacity: 1; }
+    80.01%, 100% { opacity: 0; }
+  }
+  @keyframes hero-fade-4 {
+    0%, 57.5% { opacity: 0; }
+    60%, 80% { opacity: 1; }
+    80.01%, 100% { opacity: 0; }
+  }
+  @keyframes hero-fade-5 {
+    0%, 77.5% { opacity: 0; }
+    80%, 97.5% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-fade { animation: none; }
+  }
+</style>

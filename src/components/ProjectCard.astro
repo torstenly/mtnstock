@@ -1,0 +1,36 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import FormattedDate from './FormattedDate.astro';
+
+interface Props {
+  project: CollectionEntry<'cards'> | CollectionEntry<'blog'>;
+}
+
+const { project } = Astro.props;
+const { title, description, date, tags, image } = project.data;
+const basePath = project.collection === 'blog' ? '/blog' : '/cards';
+---
+
+<article class="group relative flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white transition hover:-translate-y-0.5 hover:shadow-lg">
+  {image ? (
+    <img src={image} alt="" class="aspect-[16/9] w-full object-cover" loading="lazy" />
+  ) : (
+    <div class="aspect-[16/9] w-full bg-gradient-to-br from-brand-100 via-brand-50 to-stone-100" aria-hidden="true"></div>
+  )}
+  <div class="flex flex-1 flex-col gap-3 p-6">
+    <FormattedDate date={date} class="text-xs font-medium uppercase tracking-wide text-stone-500" />
+    <h3 class="text-lg font-semibold text-stone-900">
+      <a href={`${basePath}/${project.id}/`} class="after:absolute after:inset-0">
+        {title}
+      </a>
+    </h3>
+    <p class="text-sm leading-relaxed text-stone-600">{description}</p>
+    {tags.length > 0 && (
+      <ul class="mt-auto flex flex-wrap gap-2 pt-2">
+        {tags.map((tag) => (
+          <li class="rounded-full bg-stone-100 px-2.5 py-1 text-xs text-stone-600">{tag}</li>
+        ))}
+      </ul>
+    )}
+  </div>
+</article>

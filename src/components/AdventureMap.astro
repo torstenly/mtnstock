@@ -1,0 +1,141 @@
+---
+// Interactive map with one pin per Adventure Log entry that has a `location`.
+// Hover (or keyboard-focus) a pin to see the entry's title and photo; click it to open the entry.
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  entries: CollectionEntry<'blog'>[];
+}
+
+const { entries } = Astro.props;
+type Pin = { title: string; subtitle: string | null; url: string; image: string | null; lat: number; lng: number };
+
+// Multi-stop entries get one pin per stop; others get a single pin from `location`.
+const pins = entries.flatMap((e): Pin[] => {
+  const url = `/blog/${e.id}/`;
+  if (e.data.stops?.length) {
+    return e.data.stops.map((stop) => ({
+      title: e.data.title,
+      subtitle: stop.name,
+      url: stop.section ? `${url}#${stop.section}` : url,
+      image: stop.image ?? e.data.image ?? null,
+      lat: stop.lat,
+      lng: stop.lng,
+    }));
+  }
+  if (e.data.location) {
+    return [{ title: e.data.title, subtitle: null, url, image: e.data.image ?? null, ...e.data.location }];
+  }
+  return [];
+});
+---
+
+{pins.length > 0 && (
+  <div
+    id="adventure-map"
+    data-pins={JSON.stringify(pins)}
+    class="h-[28rem] w-full overflow-hidden rounded-2xl border border-stone-200 bg-stone-100"
+    role="region"
+    aria-label="Map of Adventure Log locations"
+  ></div>
+)}
+
+<script>
+  import { Map, Marker, Popup, LngLatBounds, NavigationControl } from 'maplibre-gl';
+  import 'maplibre-gl/dist/maplibre-gl.css';
+
+  type Pin = { title: string; subtitle: string | null; url: string; image: string | null; lat: number; lng: number };
+
+  const container = document.getElementById('adventure-map');
+  if (container) {
+    const pins: Pin[] = JSON.parse(container.dataset.pins ?? '[]');
+
+    const map = new Map({
+      container,
+      // Free OpenStreetMap-based tiles from OpenFreeMap (no API key needed).
+      style: 'https://tiles.openfreemap.org/styles/liberty',
+      center: [pins[0].lng, pins[0].lat],
+      zoom: 3,
+      cooperativeGestures: true, // page scroll isn't hijacked; use ctrl/two fingers to zoom
+    });
+    map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
+
+    const bounds = new LngLatBounds();
+
+    for (const pin of pins) {
+      // Popup content built with DOM nodes (not HTML strings) so titles are always safe.
+      const content = document.createElement('div');
+      content.className = 'adventure-popup';
+      if (pin.image) {
+        const img = document.createElement('img');
+        img.src = pin.image;
+        img.alt = '';
+        content.appendChild(img);
+      }
+      const title = document.createElement('p');
+      title.textContent = pin.title;
+      content.appendChild(title);
+      if (pin.subtitle) {
+        const sub = document.createElement('p');
+        sub.className = 'adventure-popup-sub';
+        sub.textContent = pin.subtitle;
+        content.appendChild(sub);
+      }
+
+      const popup = new Popup({ closeButton: false, closeOnClick: false, offset: 30, maxWidth: '220px' })
+        .setDOMContent(content);
+
+      const marker = new Marker({ color: '#2a6353' }) // brand-600
+        .setLngLat([pin.lng, pin.lat])
+        .addTo(map);
+
+      const el = marker.getElement();
+      el.style.cursor = 'pointer';
+      el.tabIndex = 0;
+      el.setAttribute('role', 'link');
+      el.setAttribute('aria-label', pin.subtitle ? `${pin.title}: ${pin.subtitle}` : pin.title);
+
+      const show = () => popup.setLngLat([pin.lng, pin.lat]).addTo(map);
+      const hide = () => popup.remove();
+      const open = () => { window.location.href = pin.url; };
+
+      el.addEventListener('mouseenter', show);
+      el.addEventListener('mouseleave', hide);
+      el.addEventListener('focus', show);
+      el.addEventListener('blur', hide);
+      el.addEventListener('click', open);
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+      });
+
+      bounds.extend([pin.lng, pin.lat]);
+    }
+
+    map.fitBounds(bounds, { padding: 60, maxZoom: 8, duration: 0 });
+  }
+</script>
+
+<style is:global>
+  .adventure-popup img {
+    display: block;
+    width: 100%;
+    height: 110px;
+    object-fit: cover;
+    border-radius: 0.5rem;
+  }
+  .adventure-popup p {
+    margin: 0.5rem 0 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1c1917; /* stone-900 */
+  }
+  .adventure-popup .adventure-popup-sub {
+    margin-top: 0.125rem;
+    font-weight: 400;
+    color: #57534e; /* stone-600 */
+  }
+  .maplibregl-popup-content {
+    padding: 0.5rem;
+    border-radius: 0.75rem;
+  }
+</style>

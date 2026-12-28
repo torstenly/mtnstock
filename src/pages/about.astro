@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config';
+---
+
+<BaseLayout title="About" description={`About ${SITE.name}.`}>
+  <section class="container-page py-20">
+    <div class="max-w-3xl">
+      <p class="text-sm font-semibold uppercase tracking-widest text-brand-600">About</p>
+      <h1 class="mt-3 text-4xl font-extrabold tracking-tight text-stone-900 sm:text-5xl">Our story</h1>
+
+      <div class="prose prose-stone prose-lg mt-8 prose-a:text-brand-700">
+        <p>
+          Replace this text with your own story. Who are you, how did you get started, and what do you care about?
+        </p>
+        <p>
+          This page is a regular Astro file at <code>src/pages/about.astro</code>. Anything inside the
+          <code>prose</code> wrapper gets nicely formatted typography automatically.
+        </p>
+        <h2>What we do</h2>
+        <ul>
+          <li>First thing you do well</li>
+          <li>Second thing you do well</li>
+          <li>Third thing you do well</li>
+        </ul>
+        <p>
+          Want to get in touch? Email us at <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
