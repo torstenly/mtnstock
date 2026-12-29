@@ -1,7 +1,7 @@
 ---
 title: Custom Cards
-description: Cards made to order with the photo and message of your choice.
-date: 2026-12-11
+description: Cards made to order with the photo of your choice.
+date: 2026-12-10
 tags: [cards, custom]
 ---
 
