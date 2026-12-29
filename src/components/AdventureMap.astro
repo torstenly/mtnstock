@@ -41,13 +41,17 @@ const pins = entries.flatMap((e): Pin[] => {
 )}
 
 <script>
-  import { Map, Marker, Popup, LngLatBounds, NavigationControl } from 'maplibre-gl';
+  import { Map, Marker, Popup, LngLatBounds, NavigationControl, FullscreenControl, setWorkerUrl } from 'maplibre-gl';
+// MapLibre draws tiles in a background worker that lives in its own file. `?url` makes the
+// build copy that file into the site and gives us its address.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
   import 'maplibre-gl/dist/maplibre-gl.css';
 
   type Pin = { title: string; subtitle: string | null; url: string; image: string | null; lat: number; lng: number };
 
   const container = document.getElementById('adventure-map');
   if (container) {
+    setWorkerUrl(workerUrl);
     const pins: Pin[] = JSON.parse(container.dataset.pins ?? '[]');
 
     const map = new Map({
@@ -59,6 +63,13 @@ const pins = entries.flatMap((e): Pin[] => {
       cooperativeGestures: true, // page scroll isn't hijacked; use ctrl/two fingers to zoom
     });
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
+
+    // Full-screen button. In full screen, plain scrolling and one-finger drags zoom and pan the map;
+    // MapLibre switches the "ctrl/two fingers" requirement off there and back on when you exit.
+    // Browsers that can't make an element full screen (e.g. iPhone Safari) get "pseudo" full screen,
+    // which fills the browser window instead; choosing it upfront keeps enter and exit consistent.
+    const canFullscreen = 'requestFullscreen' in container || 'webkitRequestFullscreen' in container;
+    map.addControl(new FullscreenControl({ pseudo: !canFullscreen }), 'top-right');
 
     const bounds = new LngLatBounds();
 
